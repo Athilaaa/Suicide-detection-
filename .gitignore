@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+.streamlit/secrets.toml
+.DS_Store
+
+# Datasets (too large for GitHub)
+*.csv
+!sample_texts.csv

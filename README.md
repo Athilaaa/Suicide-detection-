@@ -1,124 +1,110 @@
-# Suicide Detection LSTM Model
+<div align="center">
 
-This project involves the development of a deep learning model using Long Short-Term Memory (LSTM) networks for detecting suicidal ideation from text data. By analyzing language patterns and sentiment in written content, the model aims to provide an early warning system for identifying individuals at risk, aiding in mental health intervention.
+# Suicide-Risk Text Classifier
 
----
+**A bidirectional LSTM that flags signs of suicidal ideation in text, with an interactive Streamlit app for single messages and whole CSV files.**
 
-## Features
+![Python](https://img.shields.io/badge/Python-3.10--3.12-3776AB?logo=python&logoColor=white)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-2.16%2B-FF6F00?logo=tensorflow&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?logo=streamlit&logoColor=white)
 
-- **LSTM Architecture**: 
-  - Leverages the power of LSTMs to analyze sequential text data effectively.
-- **Text Preprocessing**: 
-  - Includes tokenization, stemming, lemmatization, and stopword removal to prepare text for analysis.
-- **Sentiment Analysis**: 
-  - Incorporates features to assess emotional tone within the text.
-- **High Accuracy**: 
-  - Trained on a diverse dataset to ensure robust performance.
-- **Real-World Application**: 
-  - Designed for integration into chatbots, social media monitoring tools, and mental health platforms.
+</div>
+
+> **If you are in crisis, please reach out now.** US: call or text **988**. India: AASRA **+91 22 2754 6669** (24x7). Elsewhere: [findahelpline.com](https://findahelpline.com).
+>
+> This is a research and learning project. It is not a clinical tool and must not be used to diagnose anyone.
 
 ---
 
-## Tech Stack
+## Why
 
-- **Programming Language**: Python
-- **Deep Learning Framework**: TensorFlow/Keras
-- **Libraries Used**: 
-  - Natural Language Toolkit (NLTK)
-  - Pandas, NumPy, Scikit-learn for preprocessing and evaluation
-  - Matplotlib, Seaborn for data visualization
-- **Dataset**: Open datasets containing suicidal and non-suicidal text samples (e.g., Reddit, Kaggle)
+People often show signs of distress in what they write long before they ask for help. Models like this one could help support platforms and moderators notice messages that need a human to look at them quickly. The goal is to **route attention**, never to replace a person's judgment.
 
+## What's in the app
 
-### Prerequisites
+| Tab | What it does |
+| --- | --- |
+| **Analyze text** | Paste any message and get a risk probability, a prediction, and how many of its words the model recognises. Flagged results show crisis resources. |
+| **Batch (CSV)** | Upload a CSV, choose the text column, and score up to 5,000 rows. See how many were flagged, a probability histogram, and a sortable table, then download the results. |
+| **Model & limitations** | The architecture, the full Keras summary, and an honest list of where the model can fail. |
 
-- Python 3.8 or later
-- A machine with TensorFlow/Keras installed
-- Recommended: GPU for faster training
+A **decision-threshold slider** lets you trade false alarms for missed cases. In a safety setting, missed cases are the costlier error, so a lower threshold is often the safer choice.
 
----
+## Model
 
-## Dataset
-
-The model is trained on a combination of publicly available datasets, including:
-
-- Reddit forums containing posts labeled as suicidal or non-suicidal.
-- Social media datasets sourced from Kaggle.
-- Custom-curated samples to balance and diversify the dataset.
-
-**Preprocessing steps**: 
-- Remove punctuation and numbers.
-- Lowercase text.
-- Tokenize words and remove stopwords.
-- Apply stemming/lemmatization.
-
----
-
-## Model Architecture
-
-The LSTM model consists of:
-
-1. **Embedding Layer**: Converts text into dense vector representations.
-2. **LSTM Layers**: Captures the temporal dependencies in text sequences.
-3. **Dense Layers**: Processes LSTM outputs for classification.
-4. **Output Layer**: Sigmoid activation for binary classification (suicidal or non-suicidal).
-
----
-
-## Results
-
-- **Accuracy**: ~90% on the test dataset.
-- **Precision**: High precision to minimize false positives.
-- **Recall**: Optimized recall to catch true positive cases.
-- **F1 Score**: Balanced F1 score for overall model performance.
-
----
-
-## Usage
-
-### Integration
-
-- Integrate the model into an application via an API.
-- Use the model for real-time text analysis in chatbots or support systems.
-
-### Example Input
-
-```python
-text = "I feel hopeless and don't see the point in living anymore."
-prediction = model.predict(text)
-print("Prediction:", "Suicidal" if prediction > 0.5 else "Non-Suicidal")
+```mermaid
+flowchart LR
+    T[Text] --> TOK[Tokenizer<br/>10,000-word vocabulary] --> PAD[Pad / truncate<br/>to 200 tokens]
+    PAD --> EMB[Embedding<br/>128-d] --> L1[BiLSTM<br/>64 units] --> D[Dropout 0.3] --> L2[BiLSTM<br/>32 units] --> OUT[Dense + sigmoid<br/>risk probability]
 ```
 
----
+| Layer | Details |
+| --- | --- |
+| Embedding | 10,000-word vocabulary → 128-dimensional vectors |
+| Bidirectional LSTM | 64 units per direction, returns sequences |
+| Dropout | 30% |
+| Bidirectional LSTM | 32 units per direction |
+| Dense | 1 unit, sigmoid |
 
-## Contributing
+- **Task:** binary classification (suicidal ideation vs. not)
+- **Training data:** public Reddit-based datasets from Kaggle, with posts labelled as suicidal or non-suicidal
+- **Reported performance:** about 90% accuracy on the held-out test set during training
 
-1. Fork the repository.
-2. Create a new branch:
-   ```bash
-   git checkout -b branch-name
-   ```
-3. Commit your changes:
-   ```bash
-   git commit -m "Add feature"
-   ```
-4. Push to your fork:
-   ```bash
-   git push origin branch-name
-   ```
-5. Create a pull request.
+## Quick start
 
----
+```bash
+git clone https://github.com/Athilaaa/Suicide-detection-.git
+cd Suicide-detection-
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
 
+The app opens at http://localhost:8501. To try batch scoring, upload `sample_texts.csv`.
 
-## Support and Resources
+**Use it from Python:**
 
-If you have questions or need help, please contact us or raise an issue in the repository. 
+```python
+import predictor
 
-For further reading on LSTM and suicide detection:
-- [Understanding LSTM Networks](https://colah.github.io/posts/2015-08-Understanding-LSTMs/)
-- [Suicidal Ideation Detection in Social Media](https://arxiv.org/abs/2005.12421)
+model, tokenizer = predictor.load_artifacts()
+probs = predictor.predict_proba(model, tokenizer, ["I feel hopeless and don't see the point anymore."])
+print(predictor.label(probs[0]), f"{probs[0]:.1%}")
+```
 
----
+**Optional Flask API:** `python suicide-detection/app.py`, then `POST /predict` with a form field `text`.
 
-**Disclaimer**: This tool is intended to assist in identifying suicidal ideation but is not a replacement for professional mental health support. If you or someone you know is struggling, please seek help from qualified professionals.
+## Project structure
+
+```
+├── streamlit_app.py            Streamlit app (main entry point)
+├── predictor.py                Loading and prediction code shared by both apps
+├── requirements.txt
+├── sample_texts.csv            Example file for batch scoring
+├── .streamlit/config.toml      App theme
+└── suicide-detection/
+    ├── suicide_detection_model.h5   Trained BiLSTM (Keras 3)
+    ├── tokenizer.pkl                Fitted tokenizer
+    ├── app.py                       Optional Flask API
+    └── templates/index.html         Page for the Flask app
+```
+
+## Limitations
+
+- **Domain shift.** Trained on social-media posts, so it may do worse on other writing styles, other languages or very short messages.
+- **Fixed vocabulary.** Words outside the 10,000 most common are ignored. The app shows how much of each text was recognised so you can judge reliability.
+- **It reads words, not people.** Sarcasm, quotes, lyrics or discussion *about* suicide can be flagged, and quiet or indirect distress can be missed.
+- **Evaluation is limited.** Only overall accuracy was recorded. For a safety task, recall on the at-risk class matters most.
+
+## Next steps
+
+- Add the training notebook, so the results can be reproduced
+- Report precision, recall and a confusion matrix, and tune the threshold for high recall
+- Compare against a fine-tuned transformer such as DistilBERT
+- Add error analysis on false negatives
+
+## Author
+
+**Athila Koli** · MS Data Science, Boston University
+[Portfolio](https://athilaaa.github.io/Athila/) · [LinkedIn](https://www.linkedin.com/in/athilakoli) · [GitHub](https://github.com/Athilaaa)
